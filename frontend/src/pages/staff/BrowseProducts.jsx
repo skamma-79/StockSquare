@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { getProducts } from '../../services/productService';
+import {
+  getProductCategories,
+  getProducts,
+} from '../../services/productService';
 
 const currency = (value = 0) =>
   new Intl.NumberFormat('en-IN', {
@@ -45,6 +48,8 @@ export default function BrowseProducts() {
   );
 
   const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [categoryError, setCategoryError] = useState('');
   const [pagination, setPagination] = useState({
     total: 0,
     totalPages: 1,
@@ -55,14 +60,10 @@ export default function BrowseProducts() {
 
   const limit = 9;
 
-  const categories = useMemo(
-    () =>
-      [...new Set(products.map((product) => product.category).filter(Boolean))]
-        .sort((a, b) => a.localeCompare(b)),
-    [products]
-  );
+  const requestSequence = useRef(0);
 
   const loadProducts = useCallback(async () => {
+    const requestId = ++requestSequence.current;
     setLoading(true);
     setError('');
 
@@ -74,15 +75,19 @@ export default function BrowseProducts() {
         category,
       });
 
+      if (requestId !== requestSequence.current) return;
+
       const list = getList(response);
 
       setProducts(list);
       setPagination(getPagination(response, list.length, page, limit));
     } catch (err) {
+      if (requestId !== requestSequence.current) return;
+
       setProducts([]);
       setError(err?.message || 'Products load nahi ho paye.');
     } finally {
-      setLoading(false);
+      if (requestId === requestSequence.current) setLoading(false);
     }
   }, [page, search, category]);
 
@@ -91,8 +96,46 @@ export default function BrowseProducts() {
       loadProducts();
     }, 300);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      requestSequence.current += 1;
+    };
   }, [loadProducts]);
+
+  useEffect(() => {
+    let active = true;
+
+    getProductCategories()
+      .then((response) => {
+        if (!active) return;
+        if (!Array.isArray(response?.categories)) {
+          setCategoryError('Unable to load product categories.');
+          return;
+        }
+        setCategories(response.categories);
+      })
+      .catch((err) => {
+        if (active) {
+          setCategoryError(err.message || 'Unable to load product categories.');
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const handleNavbarSearch = (event) => {
+      setSearch(String(event.detail ?? '').trim());
+      setCategory('');
+      setPage(1);
+    };
+
+    window.addEventListener('stocksquare:product-search', handleNavbarSearch);
+    return () =>
+      window.removeEventListener('stocksquare:product-search', handleNavbarSearch);
+  }, []);
 
   useEffect(() => {
     const params = {};
@@ -183,6 +226,11 @@ export default function BrowseProducts() {
             </button>
           </div>
         </div>
+        {categoryError && (
+          <p role="alert" className="mt-3 text-sm text-red-300">
+            {categoryError}
+          </p>
+        )}
       </section>
 
       <section className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">

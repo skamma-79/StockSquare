@@ -39,7 +39,7 @@ function Navbar({ onMenuClick, onSearch }) {
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search products, orders..."
+            placeholder="Search products..."
             className="w-full min-w-0 bg-transparent text-sm text-white outline-none placeholder:text-[#82949A]"
           />
           <button type="submit" className="sr-only">

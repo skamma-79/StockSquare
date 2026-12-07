@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 
 import useAuth from '../hooks/useAuth';
 import ProtectedRoute from './ProtectedRoute';
+import DashboardLayout from '../components/layout/DashboardLayout';
 
 import Login from '../pages/auth/Login';
 import Register from '../pages/auth/Register';
@@ -41,77 +42,33 @@ function AppRoutes() {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
 
+      {/* Admin routes */}
       <Route
-        path="/admin/dashboard"
         element={
           <ProtectedRoute allowedRoles={['admin']}>
-            <AdminDashboard />
+            <DashboardLayout />
           </ProtectedRoute>
         }
-      />
+      >
+        <Route path="/admin/dashboard" element={<AdminDashboard />} />
+        <Route path="/admin/products" element={<Products />} />
+        <Route path="/admin/staff" element={<StaffManagement />} />
+        <Route path="/admin/orders" element={<AllOrders />} />
+      </Route>
 
+      {/* Staff routes */}
       <Route
-        path="/admin/products"
-        element={
-          <ProtectedRoute allowedRoles={['admin']}>
-            <Products />
-          </ProtectedRoute>
-        }
-      />
-
-      <Route
-        path="/admin/staff"
-        element={
-          <ProtectedRoute allowedRoles={['admin']}>
-            <StaffManagement />
-          </ProtectedRoute>
-        }
-      />
-
-      <Route
-        path="/admin/orders"
-        element={
-          <ProtectedRoute allowedRoles={['admin']}>
-            <AllOrders />
-          </ProtectedRoute>
-        }
-      />
-
-      <Route
-        path="/staff/dashboard"
         element={
           <ProtectedRoute allowedRoles={['staff']}>
-            <StaffDashboard />
+            <DashboardLayout />
           </ProtectedRoute>
         }
-      />
-
-      <Route
-        path="/staff/products"
-        element={
-          <ProtectedRoute allowedRoles={['staff']}>
-            <BrowseProducts />
-          </ProtectedRoute>
-        }
-      />
-
-      <Route
-        path="/staff/create-order"
-        element={
-          <ProtectedRoute allowedRoles={['staff']}>
-            <CreateOrder />
-          </ProtectedRoute>
-        }
-      />
-
-      <Route
-        path="/staff/my-orders"
-        element={
-          <ProtectedRoute allowedRoles={['staff']}>
-            <MyOrders />
-          </ProtectedRoute>
-        }
-      />
+      >
+        <Route path="/staff/dashboard" element={<StaffDashboard />} />
+        <Route path="/staff/products" element={<BrowseProducts />} />
+        <Route path="/staff/create-order" element={<CreateOrder />} />
+        <Route path="/staff/my-orders" element={<MyOrders />} />
+      </Route>
 
       <Route path="*" element={<NotFound />} />
     </Routes>

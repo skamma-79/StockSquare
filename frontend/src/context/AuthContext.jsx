@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
 } from 'react';
@@ -67,6 +68,15 @@ export function AuthProvider({ children }) {
 
     return () => window.removeEventListener('storage', handleStorage);
   }, [refreshAuth]);
+
+  useLayoutEffect(() => {
+    const handleUnauthorized = () => logout();
+
+    window.addEventListener('stocksquare:unauthorized', handleUnauthorized);
+
+    return () =>
+      window.removeEventListener('stocksquare:unauthorized', handleUnauthorized);
+  }, [logout]);
 
   const value = useMemo(
     () => ({

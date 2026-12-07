@@ -1,5 +1,5 @@
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Plus,
@@ -12,6 +12,7 @@ import {
 
 import {
   getProducts,
+  getProductCategories,
   createProduct,
   updateProduct,
   deleteProduct,
@@ -71,10 +72,13 @@ function Products() {
   });
 
   const [category, setCategory] = useState('');
+  const [categories, setCategories] = useState([]);
+  const [categoryError, setCategoryError] = useState('');
   const [page, setPage] = useState(1);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
@@ -85,39 +89,96 @@ function Products() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
-  const fetchProducts = useCallback(() => {
-    return getProducts({
-      search,
-      category,
-      page,
-      limit: 10,
-    })
+  const requestSequence = useRef(0);
+
+  const fetchProducts = useCallback(
+    () =>
+      getProducts({
+        search,
+        category,
+        page,
+        limit: 10,
+      }),
+    [search, category, page]
+  );
+
+  useEffect(() => {
+    const requestId = ++requestSequence.current;
+
+    fetchProducts()
       .then((response) => {
+        if (requestId !== requestSequence.current) return;
+
         const list = getList(response);
         setProducts(list);
         setPagination(getPagination(response, list.length, page));
       })
       .catch((err) => {
+        if (requestId !== requestSequence.current) return;
+
         setError(err.message || 'Unable to load products.');
         setProducts([]);
       })
-      .finally(() => setLoading(false));
-  }, [search, category, page]);
+      .finally(() => {
+        if (requestId === requestSequence.current) setLoading(false);
+      });
+
+    return () => {
+      requestSequence.current += 1;
+    };
+  }, [fetchProducts, page, refreshKey]);
 
   useEffect(() => {
-    fetchProducts();
-  }, [fetchProducts]);
+    let active = true;
+
+    getProductCategories()
+      .then((response) => {
+        if (!active) return;
+        if (!Array.isArray(response?.categories)) {
+          setCategoryError('Unable to load product categories.');
+          return;
+        }
+        setCategories(response.categories);
+      })
+      .catch((err) => {
+        if (active) {
+          setCategoryError(err.message || 'Unable to load product categories.');
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const handleNavbarSearch = (event) => {
+      const nextSearch = String(event.detail ?? '').trim();
+      setLoading(true);
+      setError('');
+      setSearchParams((currentParams) => {
+        const nextParams = new URLSearchParams(currentParams);
+        if (nextSearch) {
+          nextParams.set('search', nextSearch);
+        } else {
+          nextParams.delete('search');
+        }
+        return nextParams;
+      }, { replace: true });
+      setCategory('');
+      setPage(1);
+    };
+
+    window.addEventListener('stocksquare:product-search', handleNavbarSearch);
+    return () =>
+      window.removeEventListener('stocksquare:product-search', handleNavbarSearch);
+  }, [setSearchParams]);
 
   const refreshProducts = () => {
     setLoading(true);
     setError('');
-    fetchProducts();
+    setRefreshKey((current) => current + 1);
   };
-
-  const categories = useMemo(
-    () => [...new Set(products.map((product) => product.category).filter(Boolean))],
-    [products]
-  );
 
   const openCreateForm = () => {
     setEditingProduct(null);
@@ -203,7 +264,7 @@ function Products() {
       closeForm();
       setLoading(true);
       setError('');
-      await fetchProducts();
+      setRefreshKey((current) => current + 1);
     } catch (err) {
       setFormError(err.message || 'Unable to save product.');
     } finally {
@@ -227,7 +288,7 @@ function Products() {
       } else {
         setLoading(true);
         setError('');
-        await fetchProducts();
+        setRefreshKey((current) => current + 1);
       }
     } catch (err) {
       setError(err.message || 'Unable to delete product.');
@@ -405,6 +466,11 @@ function Products() {
             Refresh
           </button>
         </div>
+        {categoryError && (
+          <p role="alert" className="mt-3 text-sm text-red-300">
+            {categoryError}
+          </p>
+        )}
       </section>
 
       {error && <ErrorMessage message={error} onRetry={refreshProducts} />}

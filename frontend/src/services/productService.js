@@ -18,6 +18,9 @@ export const getProducts = ({
   return apiRequest(`/products?${params.toString()}`);
 };
 
+export const getProductCategories = () =>
+  apiRequest('/products/categories');
+
 export const createProduct = (productData) =>
   apiRequest('/products', {
     method: 'POST',

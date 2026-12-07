@@ -2,9 +2,11 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { apiRequest } from '../../services/api';
+import useAuth from '../../hooks/useAuth';
 
 function Login() {
   const navigate = useNavigate();
+  const { login } = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -23,9 +25,7 @@ function Login() {
         body: JSON.stringify({ email, password }),
       });
 
-      localStorage.setItem('token', data.token);
-      localStorage.setItem('user', JSON.stringify(data.user));
-
+      login(data);
       navigate('/');
     } catch (err) {
       setError(err.message);

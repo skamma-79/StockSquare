@@ -53,6 +53,7 @@ export const apiRequest = async (endpoint, options = {}) => {
     if (response.status === 401) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
+      window.dispatchEvent(new Event('stocksquare:unauthorized'));
     }
 
     throw new Error(message);
