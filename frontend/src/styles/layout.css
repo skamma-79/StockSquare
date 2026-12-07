@@ -1,0 +1,109 @@
+/* StockSquare responsive layout */
+
+:root {
+  --ss-bg: #17262e;
+  --ss-surface: #233a44;
+  --ss-border: #365563;
+  --ss-primary: #00df72;
+  --ss-text: #ffffff;
+  --ss-muted: #aab8bc;
+}
+
+html {
+  min-width: 320px;
+  scroll-behavior: smooth;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  overflow-x: hidden;
+  background: var(--ss-bg);
+  color: var(--ss-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  min-height: 100vh;
+  width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  max-width: 100%;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+img,
+svg {
+  max-width: 100%;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+input,
+select,
+textarea {
+  color-scheme: dark;
+}
+
+/* Keep wide tables usable on smaller screens */
+.overflow-x-auto {
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Prevent long IDs and emails from breaking layouts */
+.break-anywhere {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Desktop */
+@media (min-width: 1024px) {
+  .dashboard-content {
+    width: 100%;
+    max-width: 1600px;
+    margin-inline: auto;
+  }
+}
+
+/* Tablet */
+@media (max-width: 1023px) {
+  .dashboard-content {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
+/* Mobile */
+@media (max-width: 767px) {
+  main {
+    min-width: 0;
+  }
+
+  table {
+    white-space: nowrap;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  .mobile-full-width {
+    width: 100%;
+  }
+}

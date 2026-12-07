@@ -1,6 +1,22 @@
+
 const User = require('../models/User');
 
-const updateStaffStatus = async (req, res) => {
+const getAllStaff = async (req, res, next) => {
+  try {
+    const staff = await User.find({ role: 'staff' })
+      .select('-password')
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      totalStaff: staff.length,
+      staff,
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+const updateStaffStatus = async (req, res, next) => {
   try {
     const { status } = req.body;
 
@@ -27,8 +43,15 @@ const updateStaffStatus = async (req, res) => {
       user,
     });
   } catch (error) {
-    res.status(500).json({ message: 'Server error' });
+    if (error.name === 'CastError') {
+      return res.status(400).json({ message: 'Invalid staff ID' });
+    }
+
+    return next(error);
   }
 };
 
-module.exports = { updateStaffStatus };
+module.exports = {
+  getAllStaff,
+  updateStaffStatus,
+};

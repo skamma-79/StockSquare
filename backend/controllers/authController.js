@@ -3,7 +3,7 @@ const User = require('../models/User');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 
-const registerUser = async (req, res) => {
+const registerUser = async (req, res, next) => {
   try {
     const { name, email, password } = req.body;
 
@@ -39,16 +39,18 @@ const registerUser = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error('Registration Error:', error);
+    if (error.code === 11000) {
+      return res.status(409).json({
+        message: 'Email already registered',
+      });
+    }
 
-    return res.status(500).json({
-      message: 'Internal server error',
-    });
+    return next(error);
   }
 };
 
 
-const loginUser = async (req, res) => {
+const loginUser = async (req, res, next) => {
   try {
     const { email, password } = req.body;
 
@@ -101,11 +103,7 @@ const loginUser = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error('Login Error:', error);
-
-    return res.status(500).json({
-      message: 'Internal server error',
-    });
+    return next(error);
   }
 };
 
