@@ -1,11 +1,11 @@
+
 const Product = require('../models/Product');
 
-// Create product
 const createProduct = async (req, res) => {
   try {
     const product = await Product.create(req.body);
 
-    res.status(201).json({
+    return res.status(201).json({
       message: 'Product created successfully',
       product,
     });
@@ -14,44 +14,70 @@ const createProduct = async (req, res) => {
       return res.status(409).json({ message: 'SKU already exists' });
     }
 
-    res.status(400).json({ message: error.message });
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({ message: error.message });
+    }
+
+    return res.status(500).json({ message: 'Failed to create product' });
   }
 };
 
-// Get products with search, category and pagination
 const getProducts = async (req, res) => {
   try {
-    const { search = '', category, page = 1, limit = 10 } = req.query;
+    const {
+      search = '',
+      category,
+      page = '1',
+      limit = '10',
+    } = req.query;
+
+    const currentPage = Number(page);
+    const pageLimit = Number(limit);
+
+    if (
+      !Number.isInteger(currentPage) ||
+      currentPage < 1 ||
+      !Number.isInteger(pageLimit) ||
+      pageLimit < 1 ||
+      pageLimit > 100
+    ) {
+      return res.status(400).json({
+        message: 'Page must be positive and limit must be between 1 and 100',
+      });
+    }
 
     const filter = {};
 
-    if (search) {
-      filter.name = { $regex: search, $options: 'i' };
+    if (search.trim()) {
+      const escapedSearch = search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      filter.name = { $regex: escapedSearch, $options: 'i' };
     }
 
     if (category) {
       filter.category = category;
     }
 
-    const products = await Product.find(filter)
-      .sort({ createdAt: -1 })
-      .skip((Number(page) - 1) * Number(limit))
-      .limit(Number(limit));
+    const [products, total] = await Promise.all([
+      Product.find(filter)
+        .sort({ createdAt: -1 })
+        .skip((currentPage - 1) * pageLimit)
+        .limit(pageLimit),
 
-    const total = await Product.countDocuments(filter);
+      Product.countDocuments(filter),
+    ]);
 
-    res.status(200).json({
+    return res.status(200).json({
       products,
       total,
-      page: Number(page),
-      totalPages: Math.ceil(total / Number(limit)),
+      page: currentPage,
+      limit: pageLimit,
+      totalPages: Math.ceil(total / pageLimit),
     });
   } catch (error) {
-    res.status(500).json({ message: 'Server error' });
+    return res.status(500).json({ message: 'Failed to fetch products' });
   }
 };
 
-// Update product
 const updateProduct = async (req, res) => {
   try {
     const product = await Product.findByIdAndUpdate(
@@ -64,16 +90,27 @@ const updateProduct = async (req, res) => {
       return res.status(404).json({ message: 'Product not found' });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       message: 'Product updated successfully',
       product,
     });
   } catch (error) {
-    res.status(400).json({ message: error.message });
+    if (error.name === 'CastError') {
+      return res.status(400).json({ message: 'Invalid product ID' });
+    }
+
+    if (error.code === 11000) {
+      return res.status(409).json({ message: 'SKU already exists' });
+    }
+
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({ message: error.message });
+    }
+
+    return res.status(500).json({ message: 'Failed to update product' });
   }
 };
 
-// Delete product
 const deleteProduct = async (req, res) => {
   try {
     const product = await Product.findByIdAndDelete(req.params.id);
@@ -82,9 +119,15 @@ const deleteProduct = async (req, res) => {
       return res.status(404).json({ message: 'Product not found' });
     }
 
-    res.status(200).json({ message: 'Product deleted successfully' });
+    return res.status(200).json({
+      message: 'Product deleted successfully',
+    });
   } catch (error) {
-    res.status(400).json({ message: 'Invalid product ID' });
+    if (error.name === 'CastError') {
+      return res.status(400).json({ message: 'Invalid product ID' });
+    }
+
+    return res.status(500).json({ message: 'Failed to delete product' });
   }
 };
 

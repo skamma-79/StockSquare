@@ -1,4 +1,20 @@
+
 const User = require('../models/User');
+
+const getAllStaff = async (req, res) => {
+  try {
+    const staff = await User.find({ role: 'staff' })
+      .select('-password')
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      totalStaff: staff.length,
+      staff,
+    });
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to fetch staff members' });
+  }
+};
 
 const updateStaffStatus = async (req, res) => {
   try {
@@ -27,8 +43,15 @@ const updateStaffStatus = async (req, res) => {
       user,
     });
   } catch (error) {
-    res.status(500).json({ message: 'Server error' });
+    if (error.name === 'CastError') {
+      return res.status(400).json({ message: 'Invalid staff ID' });
+    }
+
+    res.status(500).json({ message: 'Failed to update staff status' });
   }
 };
 
-module.exports = { updateStaffStatus };
+module.exports = {
+  getAllStaff,
+  updateStaffStatus,
+};
