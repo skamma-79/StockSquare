@@ -3,7 +3,7 @@ const Product = require('../models/Product');
 const Order = require('../models/Order');
 const User = require('../models/User');
 
-const getAdminDashboard = async (req, res) => {
+const getAdminDashboard = async (req, res, next) => {
   try {
     const threshold =
       req.query.threshold === undefined ? 5 : Number(req.query.threshold);
@@ -147,12 +147,7 @@ const getAdminDashboard = async (req, res) => {
       dailyRevenue,
     });
   } catch (error) {
-    console.error('Admin Dashboard Error:', error);
-
-    return res.status(500).json({
-      success: false,
-      message: 'Failed to load admin dashboard',
-    });
+    return next(error);
   }
 };
 

@@ -7,6 +7,7 @@ const router = express.Router();
 const {
   createProduct,
   getProducts,
+  getProductCategories,
   updateProduct,
   deleteProduct,
 } = require('../controllers/productController');
@@ -46,6 +47,12 @@ const updateProductValidation = [
     return true;
   }),
 ];
+
+router.get(
+  '/categories',
+  verifyToken,
+  getProductCategories
+);
 
 router.get(
   '/',

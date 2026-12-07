@@ -37,9 +37,31 @@ const orderValidation = [
     .toInt(),
 ];
 
-const dateValidation = [
+const ordersQueryValidation = [
+  query('page')
+    .optional()
+    .isInt({ min: 1 })
+    .withMessage('Page must be a positive integer')
+    .toInt(),
+  query('limit')
+    .optional()
+    .isInt({ min: 1, max: 100 })
+    .withMessage('Limit must be between 1 and 100')
+    .toInt(),
   query('from').optional().isISO8601().withMessage('Invalid from date'),
-  query('to').optional().isISO8601().withMessage('Invalid to date'),
+  query('to')
+    .optional()
+    .isISO8601()
+    .withMessage('Invalid to date')
+    .bail()
+    .custom((to, { req }) => {
+      const from = req.query.from;
+      if (from && new Date(from) > new Date(to)) {
+        throw new Error('From date cannot be after To date');
+      }
+
+      return true;
+    }),
 ];
 
 router.post(
@@ -62,7 +84,7 @@ router.get(
   '/',
   verifyToken,
   verifyAdmin,
-  dateValidation,
+  ordersQueryValidation,
   validateRequest,
   getAllOrders
 );

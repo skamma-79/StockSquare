@@ -1,7 +1,7 @@
 
 const Product = require('../models/Product');
 
-const createProduct = async (req, res) => {
+const createProduct = async (req, res, next) => {
   try {
     const product = await Product.create(req.body);
 
@@ -18,11 +18,11 @@ const createProduct = async (req, res) => {
       return res.status(400).json({ message: error.message });
     }
 
-    return res.status(500).json({ message: 'Failed to create product' });
+    return next(error);
   }
 };
 
-const getProducts = async (req, res) => {
+const getProducts = async (req, res, next) => {
   try {
     const {
       search = '',
@@ -50,7 +50,10 @@ const getProducts = async (req, res) => {
 
     if (search.trim()) {
       const escapedSearch = search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      filter.name = { $regex: escapedSearch, $options: 'i' };
+      filter.$or = [
+        { name: { $regex: escapedSearch, $options: 'i' } },
+        { sku: { $regex: escapedSearch, $options: 'i' } },
+      ];
     }
 
     if (category) {
@@ -74,11 +77,25 @@ const getProducts = async (req, res) => {
       totalPages: Math.ceil(total / pageLimit),
     });
   } catch (error) {
-    return res.status(500).json({ message: 'Failed to fetch products' });
+    return next(error);
   }
 };
 
-const updateProduct = async (req, res) => {
+const getProductCategories = async (req, res, next) => {
+  try {
+    const categories = await Product.distinct('category', {
+      category: { $type: 'string', $ne: '' },
+    });
+
+    return res.status(200).json({
+      categories: categories.sort((a, b) => a.localeCompare(b)),
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+const updateProduct = async (req, res, next) => {
   try {
     const product = await Product.findByIdAndUpdate(
       req.params.id,
@@ -107,11 +124,11 @@ const updateProduct = async (req, res) => {
       return res.status(400).json({ message: error.message });
     }
 
-    return res.status(500).json({ message: 'Failed to update product' });
+    return next(error);
   }
 };
 
-const deleteProduct = async (req, res) => {
+const deleteProduct = async (req, res, next) => {
   try {
     const product = await Product.findByIdAndDelete(req.params.id);
 
@@ -127,13 +144,14 @@ const deleteProduct = async (req, res) => {
       return res.status(400).json({ message: 'Invalid product ID' });
     }
 
-    return res.status(500).json({ message: 'Failed to delete product' });
+    return next(error);
   }
 };
 
 module.exports = {
   createProduct,
   getProducts,
+  getProductCategories,
   updateProduct,
   deleteProduct,
 };

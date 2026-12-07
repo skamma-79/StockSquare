@@ -1,7 +1,7 @@
 
 const User = require('../models/User');
 
-const getAllStaff = async (req, res) => {
+const getAllStaff = async (req, res, next) => {
   try {
     const staff = await User.find({ role: 'staff' })
       .select('-password')
@@ -12,11 +12,11 @@ const getAllStaff = async (req, res) => {
       staff,
     });
   } catch (error) {
-    res.status(500).json({ message: 'Failed to fetch staff members' });
+    return next(error);
   }
 };
 
-const updateStaffStatus = async (req, res) => {
+const updateStaffStatus = async (req, res, next) => {
   try {
     const { status } = req.body;
 
@@ -47,7 +47,7 @@ const updateStaffStatus = async (req, res) => {
       return res.status(400).json({ message: 'Invalid staff ID' });
     }
 
-    res.status(500).json({ message: 'Failed to update staff status' });
+    return next(error);
   }
 };
 

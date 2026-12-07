@@ -1,7 +1,8 @@
 
 const jwt = require('jsonwebtoken');
+const User = require('../models/User');
 
-const verifyToken = (req, res, next) => {
+const verifyToken = async (req, res, next) => {
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -27,27 +28,61 @@ const verifyToken = (req, res, next) => {
     });
   }
 
+  let decoded;
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-    if (
-      !decoded.id ||
-      !['admin', 'staff'].includes(decoded.role)
-    ) {
-      return res.status(401).json({
-        success: false,
-        message: 'Invalid authentication token',
-      });
-    }
-
-    req.user = decoded;
-    next();
+    decoded = jwt.verify(token, process.env.JWT_SECRET);
   } catch (error) {
     return res.status(401).json({
       success: false,
       message: 'Invalid or expired authentication token',
     });
   }
+
+  if (
+    !decoded ||
+    typeof decoded !== 'object' ||
+    !decoded.id ||
+    !['admin', 'staff'].includes(decoded.role)
+  ) {
+    return res.status(401).json({
+      success: false,
+      message: 'Invalid authentication token',
+    });
+  }
+
+  let user;
+  try {
+    user = await User.findById(decoded.id).select('role status -_id');
+  } catch (error) {
+    if (error.name === 'CastError') {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid authentication token',
+      });
+    }
+
+    return next(error);
+  }
+
+  if (!user) {
+    return res.status(401).json({
+      success: false,
+      message: 'Invalid or expired authentication token',
+    });
+  }
+
+  if (user.status !== 'approved') {
+    return res.status(403).json({
+      success: false,
+      message: `Account is ${user.status}. Contact admin.`,
+    });
+  }
+
+  req.user = {
+    ...decoded,
+    role: user.role,
+  };
+  return next();
 };
 
 module.exports = verifyToken;

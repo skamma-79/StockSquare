@@ -3,8 +3,9 @@ const mongoose = require('mongoose');
 const Order = require('../models/Order');
 const Product = require('../models/Product');
 
-const createOrder = async (req, res) => {
+const createOrder = async (req, res, next) => {
   let session;
+  let completedTotalAmount = 0;
 
   try {
     const { items } = req.body;
@@ -17,10 +18,10 @@ const createOrder = async (req, res) => {
 
     session = await mongoose.startSession();
 
-    let totalAmount = 0;
-    const orderItems = [];
-
     await session.withTransaction(async () => {
+      let totalAmount = 0;
+      const orderItems = [];
+
       for (const item of items) {
         const quantity = Number(item.quantity);
 
@@ -69,11 +70,13 @@ const createOrder = async (req, res) => {
         }],
         { session }
       );
+
+      completedTotalAmount = totalAmount;
     });
 
     res.status(201).json({
       message: 'Order created successfully',
-      totalAmount,
+      totalAmount: completedTotalAmount,
     });
   } catch (error) {
     const clientErrors = [
@@ -85,11 +88,13 @@ const createOrder = async (req, res) => {
       clientErrors.includes(error.message) ||
       error.message.startsWith('Insufficient stock')
     ) {
-      return res.status(400).json({ message: error.message });
+      const statusCode = error.message.startsWith('Insufficient stock')
+        ? 409
+        : 400;
+      return res.status(statusCode).json({ message: error.message });
     }
 
-    console.error('Create Order Error:', error);
-    res.status(500).json({ message: 'Failed to create order' });
+    return next(error);
   } finally {
     if (session) {
       await session.endSession();
@@ -97,7 +102,7 @@ const createOrder = async (req, res) => {
   }
 };
 
-const getMyOrders = async (req, res) => {
+const getMyOrders = async (req, res, next) => {
   try {
     const orders = await Order.find({ createdBy: req.user.id })
       .populate('items.product', 'name sku category')
@@ -108,15 +113,15 @@ const getMyOrders = async (req, res) => {
       orders,
     });
   } catch (error) {
-    res.status(500).json({
-      message: 'Failed to fetch order history',
-    });
+    return next(error);
   }
 };
 
-const getAllOrders = async (req, res) => {
+const getAllOrders = async (req, res, next) => {
   try {
     const { from, to } = req.query;
+    const page = Number(req.query.page || 1);
+    const limit = Number(req.query.limit || 10);
     const filter = {};
 
     if (from || to) {
@@ -145,17 +150,28 @@ const getAllOrders = async (req, res) => {
       }
     }
 
-    const orders = await Order.find(filter)
-      .populate('createdBy', 'name email')
-      .populate('items.product', 'name sku category')
-      .sort({ createdAt: -1 });
+    const [orders, total] = await Promise.all([
+      Order.find(filter)
+        .populate('createdBy', 'name email')
+        .populate('items.product', 'name sku category')
+        .sort({ createdAt: -1, _id: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit),
+      Order.countDocuments(filter),
+    ]);
 
     res.status(200).json({
-      totalOrders: orders.length,
+      totalOrders: total,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      },
       orders,
     });
   } catch (error) {
-    res.status(500).json({ message: 'Failed to fetch all orders' });
+    return next(error);
   }
 };
 
