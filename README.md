@@ -224,21 +224,33 @@ Import [`postman/StockSquare.postman_collection.json`](postman/StockSquare.postm
 5. Get My Orders saves `orderId` from the returned list. The API has no request to fetch an individual order by ID.
 6. The optional block check uses the generated staff account and its existing token, then restores the account to approved.
 
-The collection has tests for expected status codes and response fields. The product deletion request is guarded and will be skipped unless `allowProductDeletion` is set to the exact string `true`; only enable it for the generated test product, after order tests. Use an isolated test database, not production data. Login, registration, and order transaction behavior have not been verified against a live backend as part of this README task.
+The collection includes assertions for expected status codes and response fields. The product deletion request is guarded and will be skipped unless `allowProductDeletion` is set to the exact string `true`; only enable it for the generated test product, after order tests. Use an isolated test database, not production data. **The collection has not yet been confirmed as executed successfully against the deployed API.** Record the actual run results here after completing the production test checklist. Do not publish real passwords, JWTs, or populated Postman variables.
 
-## Deployment
+## Live deployment
 
-No hosting-provider configuration or live deployment URLs are present in the repository. The following are deployment placeholders, not current live addresses:
+- **Frontend:** https://stock-square-rose.vercel.app
+- **Backend API health:** https://stocksquare-api.onrender.com/
+- **API base URL:** `https://stocksquare-api.onrender.com/api`
+- **GitHub repository:** https://github.com/skamma-79/StockSquare
 
-- Frontend: `https://<frontend-domain>`
-- API: `https://<api-domain>`
+The frontend is deployed on Vercel with the project root set to `frontend`. The `frontend/vercel.json` rewrite sends application routes to `/index.html` so React Router URLs can be opened directly. The backend is deployed separately on Render. The API health endpoint has previously returned the expected success response; this does not by itself prove that every authenticated workflow works end to end.
 
-For a deployment:
+### Deployment environment
 
-1. Build the frontend with `npm run build` in `frontend/` and publish the generated `frontend/dist/` directory to a static host. Configure SPA fallback to `index.html` so direct navigation to React routes works.
-2. Set `VITE_API_URL=https://<api-domain>/api` in the frontend build environment.
-3. Run the backend with `npm start` and configure `PORT`, `MONGO_URI`, and a strong `JWT_SECRET` in the hosting platform’s secret/environment settings.
-4. Set `FRONTEND_URL=https://<frontend-domain>` (or a comma-separated list of allowed origins) so backend CORS permits the deployed frontend.
-5. Use MongoDB with transaction support for order creation. Provision the admin account using the deployment platform’s protected environment values and the `backend/scripts/createAdmin.js` script, if needed.
+Configure these values in the hosting providers' environment settings, not in committed files:
 
-Do not commit credentials, tokens, database connection strings, or populated Postman token variables. Add real production URLs only after deployment.
+- Backend: `PORT`, `MONGO_URI`, `JWT_SECRET`, and `FRONTEND_URL=https://stock-square-rose.vercel.app`.
+- Frontend build: `VITE_API_URL=https://stocksquare-api.onrender.com/api`.
+
+Order creation requires MongoDB transaction support (a replica set or `mongos`). The admin account is provisioned through `backend/scripts/createAdmin.js` using protected environment values. Do not add production passwords, JWT secrets, database URIs, or populated Postman tokens to this repository.
+
+### Final production verification still required
+
+- Complete the Staff registration → Admin approval → Staff login workflow.
+- Verify product browsing/search/filter/pagination and Admin product CRUD.
+- Verify multi-item order creation, stock deduction, and insufficient-stock rejection (including confirming stock is unchanged after a rejected transaction).
+- Verify Staff order history and Admin low-stock, all-orders, date-filter, and daily-revenue views.
+- Run the Postman collection against an isolated test database / safe test accounts and record the results. Confirm unauthenticated protected requests return `401` and staff access to Admin-only endpoints returns `403`.
+- Restrict the MongoDB Atlas network access rule; do not leave `0.0.0.0/0` enabled as a permanent setting.
+
+Safe test-account credentials should be shared with the evaluator through the approved private submission channel, not committed to this public README.
