@@ -18,7 +18,33 @@ StockSquare is a full-stack inventory and order management application. Administ
 
 ## Screenshots
 
-The repository currently contains the application logo but no committed UI screenshot assets. Live page links above let reviewers open the deployed interface. Add fresh, sanitized screenshots to `docs/screenshots/` and embed them here after capturing the current deployed UI; do not commit screenshots containing personal email addresses, credentials, tokens, or private data.
+### Admin login
+
+![Admin login](screenshots/admin-login.png)
+
+### Admin dashboard
+
+![Admin dashboard](screenshots/admin-dashboard.png)
+
+### Admin products
+
+![Admin products](screenshots/admin-products.png)
+
+### Admin staff management
+
+![Admin staff management](screenshots/admin-staff-management.png)
+
+### Admin all orders
+
+![Admin all orders](screenshots/admin-all-orders.png)
+
+### Staff account registration
+
+![Staff account registration](screenshots/staff-account-registration.png)
+
+### Staff dashboard
+
+![Staff dashboard](screenshots/staff-dashboard.png)
 
 StockSquare is a full-stack inventory and order management application. Administrators manage products and staff accounts, while approved staff can browse inventory and create orders.
 
