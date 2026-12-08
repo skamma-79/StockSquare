@@ -1,5 +1,25 @@
 # StockSquare
 
+![StockSquare logo](frontend/public/Logo.png)
+
+StockSquare is a full-stack inventory and order management application. Administrators manage products and staff accounts, while approved staff can browse inventory and create orders.
+
+## Live application
+
+- [Open StockSquare frontend](https://stock-square-rose.vercel.app/)
+- [Admin dashboard route](https://stock-square-rose.vercel.app/admin/dashboard)
+- [Admin products route](https://stock-square-rose.vercel.app/admin/products)
+- [Staff management route](https://stock-square-rose.vercel.app/admin/staff)
+- [All orders route](https://stock-square-rose.vercel.app/admin/orders)
+- [Backend health check](https://stocksquare-api.onrender.com/)
+- [Backend API base URL](https://stocksquare-api.onrender.com/api)
+
+> The admin routes require an authenticated Admin session. The frontend and backend are deployed separately and communicate through the configured API URL.
+
+## Screenshots
+
+The repository currently contains the application logo but no committed UI screenshot assets. Live page links above let reviewers open the deployed interface. Add fresh, sanitized screenshots to `docs/screenshots/` and embed them here after capturing the current deployed UI; do not commit screenshots containing personal email addresses, credentials, tokens, or private data.
+
 StockSquare is a full-stack inventory and order management application. Administrators manage products and staff accounts, while approved staff can browse inventory and create orders.
 
 ## Features
